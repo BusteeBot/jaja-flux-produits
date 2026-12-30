@@ -1,0 +1,36 @@
+name: Mettre à jour le flux X
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: flux-x
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Générer le flux produits
+        run: python3 generer_flux.py
+
+      - name: Enregistrer les changements
+        run: |
+          if git diff --quiet -- flux-x.csv; then
+            echo "Aucun changement."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41882+github-actions[bot]@users.noreply.github.com"
+          git add flux-x.csv
+          git commit -m "Mettre à jour le flux produits X"
+          git push origin HEAD:main
